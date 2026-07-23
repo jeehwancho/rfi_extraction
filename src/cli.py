@@ -23,16 +23,19 @@ def main():
         data["inputTokensBatch"] = usage_totals["inputTokens"]
         data["outputTokensBatch"] = usage_totals["outputTokens"]
         data["totalTokensBatch"] = usage_totals["totalTokens"]
+        data["totalLatency_msBatch"] = usage_totals["totalLatency_ms"]
     else:
         results, usage_totals = process_individual(texts)
         data["results_from_no_batch"] = results
         data["inputTokensNonBatch"] = usage_totals["inputTokens"]
         data["outputTokensNonBatch"] = usage_totals["outputTokens"]
         data["totalTokensNonBatch"] = usage_totals["totalTokens"]
+        data["totalLatency_msNonBatch"] = usage_totals["totalLatency_ms"]
 
     with open(file_path, "w") as f:
         json.dump(data, f, indent=2)
 
     print(f"\nDone. Wrote {len(results)} results to {file_path}")
+    print(f"Total latency: {usage_totals['totalLatency_ms']}ms")
 
     generate_csv(file_path)
