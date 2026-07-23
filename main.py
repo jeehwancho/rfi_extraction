@@ -2,8 +2,8 @@ import sys
 import json
 import boto3
 
-PROMPT = "Output JSON: {rfi_number (alphanumeric, no prefix), title, question, answer}. Null if absent. Nothing else."
-BATCH_PROMPT = "Multiple RFI documents separated by ===RFI_SEPARATOR===. For each, output a JSON array of objects: {rfi_number (alphanumeric, no prefix), title, question, answer}. Null if absent. Nothing else."
+PROMPT = "Output JSON: {rfi_number (alphanumeric, no prefix), title, question, answer}. Null if absent. Preserve original text exactly, including any grammatical errors. Nothing else."
+BATCH_PROMPT = "Multiple RFI documents separated by ===RFI_SEPARATOR===. For each, output a JSON array of objects: {rfi_number (alphanumeric, no prefix), title, question, answer}. Null if absent. Preserve original text exactly, including any grammatical errors. Nothing else."
 
 MAX_BATCH_CHARS = 5000
 
@@ -89,11 +89,15 @@ def _flush_batch(batch):
     result = call_bedrock(BATCH_PROMPT, merged)
     usage = result["usage"]
     raw = strip_fences(result["output"]["message"]["content"][0]["text"]).strip()
-    # Model may return concatenated objects instead of an array; wrap in [] if needed
+    # Model may return concatenated objects instead of an array; parse iteratively
     try:
         parsed = json.loads(raw)
     except json.JSONDecodeError:
-        parsed = json.loads("[" + raw.replace("}\n{", "},\n{") + "]")
+        # Try wrapping in array brackets after removing any separating text
+        import re
+        # Find all top-level JSON objects by matching balanced braces
+        objects = re.findall(r'\{[^{}]*(?:\{[^{}]*\}[^{}]*)*\}', raw)
+        parsed = [json.loads(obj) for obj in objects]
     if not isinstance(parsed, list):
         parsed = [parsed]
     for item in parsed:
@@ -133,3 +137,8 @@ with open(file_path, "w") as f:
     json.dump(data, f, indent=2)
 
 print(f"\nDone. Wrote {len(results)} results to {file_path}")
+
+# Generate CSV
+import subprocess
+import os
+subprocess.run([sys.executable, os.path.join(os.path.dirname(__file__), "generate_csv.py"), file_path])

@@ -60,3 +60,11 @@ Results and token usage are written back to the same JSON file:
   "totalTokensBatch": 1382
 }
 ```
+
+### Generate CSV
+
+```bash
+python3 generate_csv.py output.json
+```
+
+Reads `success` and `results_from_batch` from the JSON file and writes a CSV (same path, `.csv` extension) with columns: `text`, `rfi_number`, `title`, `question`, `answer`.
