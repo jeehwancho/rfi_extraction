@@ -71,6 +71,9 @@ def _flush_batch(batch):
         parsed = [json.loads(obj) for obj in objects]
     if not isinstance(parsed, list):
         parsed = [parsed]
+    # Flatten nested arrays (model may return [[{...}, ...]])
+    while parsed and isinstance(parsed[0], list):
+        parsed = [item for sublist in parsed for item in sublist]
     for item in parsed:
         item["inputTokens"] = usage["inputTokens"]
         item["outputTokens"] = usage["outputTokens"]
