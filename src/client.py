@@ -1,4 +1,5 @@
 import json
+import time
 import boto3
 from src.config import AWS_REGION, BEDROCK_MODEL_ID
 
@@ -14,6 +15,7 @@ def strip_fences(text):
 
 
 def call_bedrock(system_prompt, user_text):
+    start = time.time()
     response = client.invoke_model(
         modelId=BEDROCK_MODEL_ID,
         body=json.dumps({
@@ -21,4 +23,7 @@ def call_bedrock(system_prompt, user_text):
             "messages": [{"role": "user", "content": [{"text": user_text}]}],
         }),
     )
-    return json.loads(response["body"].read())
+    latency_ms = round((time.time() - start) * 1000)
+    result = json.loads(response["body"].read())
+    result["latency_ms"] = latency_ms
+    return result
