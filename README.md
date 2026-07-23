@@ -2,15 +2,41 @@
 
 Extracts structured data (RFI number, title, question, answer) from construction RFI text using Amazon Bedrock Nova Lite.
 
+## Project Structure
+
+```
+├── main.py               # Entry point
+├── src/
+│   ├── config.py         # Settings loaded from .env
+│   ├── client.py         # Bedrock API wrapper
+│   ├── processing.py     # Individual & batch processing logic
+│   ├── csv_export.py     # CSV generation
+│   └── cli.py            # CLI orchestration
+├── .env.example          # Config template
+├── requirements.txt      # Python dependencies
+```
+
 ## Setup
 
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
-pip install boto3
+pip install -r requirements.txt
 ```
 
-Requires AWS credentials configured with access to `amazon.nova-lite-v1:0` in `us-east-1`.
+Requires AWS credentials configured with access to Bedrock.
+
+### Configuration
+
+Create a `.env` file in the project root (copy from `.env.example`):
+
+```env
+AWS_REGION=us-east-1
+BEDROCK_MODEL_ID=amazon.nova-lite-v1:0
+MAX_BATCH_CHARS=5000
+```
+
+All values have sensible defaults, so `.env` is optional but recommended for overriding settings.
 
 ## Usage
 
@@ -63,8 +89,10 @@ Results and token usage are written back to the same JSON file:
 
 ### Generate CSV
 
+CSV is generated automatically after processing. To run standalone:
+
 ```bash
-python3 generate_csv.py output.json
+python3 -m src.csv_export output.json
 ```
 
-Reads `success` and `results_from_batch` from the JSON file and writes a CSV (same path, `.csv` extension) with columns: `text`, `rfi_number`, `title`, `question`, `answer`.
+Reads `success` and `results_from_batch` from the JSON file and writes a CSV (same path, `.csv` extension) with columns: `file_name`, `text`, `rfi_number`, `title`, `question`, `answer`.
